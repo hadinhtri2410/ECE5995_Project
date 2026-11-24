@@ -14,6 +14,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
+from scipy.interpolate import BSpline
 
 class Schedule(ABC):
     @abstractmethod
@@ -122,6 +123,29 @@ class Piecewise(Schedule):
         t = np.arange(horizon + 1)
         return np.asarray(self.values, dtype=float)[np.searchsorted(self.breakpoints, t, side="right")]
 
+# Basic idea for Finite horizon schedule using B splines (since we are truncating at 100 steps anyway?)
+
+class BSplineSchedule(Schedule):
+    def __init__(self, lb, ub, N_ctrl_pts, length, degree=3):
+        self.lb = lb
+        self.ub = ub
+        self.N_ctrl_pts = N_ctrl_pts
+        self.length = length
+        self.degree = degree
+        
+        dt = length / (N_ctrl_pts - degree)
+        self.knots = np.arange(-degree, N_ctrl_pts + 1) * dt
+    
+    def sample(self, rng, horizon):
+        if horizon > self.length:
+            raise ValueError(f"horizon {horizon} exceeds schedule length {self.length}")        
+        
+        ctrl_pts = rng.uniform(self.lb, self.ub, size=self.N_ctrl_pts)
+        spline = BSpline(self.knots, ctrl_pts, self.degree)
+        
+        t = np.arange(horizon + 1)
+        return spline(t)
+        
 
 class FunctionSchedule(Schedule):
     def __init__(self, fn):
