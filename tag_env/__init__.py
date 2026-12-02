@@ -6,7 +6,7 @@ from .mode_tag import ModeTagEnv, ModeTagState, simple_eps
 from .presets import MODE_PRESETS, PRESETS
 from .metrics import TagMetrics, summarize
 from .evaluation import EVAL_SEEDS, Policy, evaluate
-from .schedules import (IID, Constant, FunctionSchedule, PerEpisode, Piecewise, RandomWalk,
+from .schedules import (IID, BSplineSchedule, Constant, FunctionSchedule, PerEpisode, Piecewise, RandomWalk,
                         RegimeSwitching, Schedule, Sinusoid)
 
 # max_steps is enforced inside the envs (truncated=True), so no TimeLimit wrapper.

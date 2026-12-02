@@ -7,7 +7,7 @@ name = "tag-env"
 version = "0.1.0"
 description = "Time-varying tag-game POMDP (ECE 595 project), based on Pineau et al. 2003"
 requires-python = ">=3.9"
-dependencies = ["gymnasium>=0.29", "numpy"]
+dependencies = ["gymnasium>=0.29", "numpy", "scipy"]
 
 [project.optional-dependencies]
 test = ["pytest"]
