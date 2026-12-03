@@ -337,3 +337,15 @@ def test_sampled_policy_is_reproducible():
         records, _ = evaluate(PPOPolicy(model, seed=5), "ModeTag-A-v0", seeds=EVAL_SEEDS[:5])
         out.append([r["length"] for r in records])
     assert out[0] == out[1]
+
+
+def test_results_table_describes_variants():
+    from ppo.table import RUN_FILE, describe
+    assert describe("k1")[:2] == ("none", "none")
+    assert describe("k4_rel")[:2] == ("offset", "4 frames stacked")
+    assert describe("k1_t")[:2] == ("time step", "none")
+    assert describe("m2_auto_age_sign")[:2] == ("sign", "2-slot memory (auto write) + age")
+    assert describe("m4_learned")[:2] == ("none", "4-slot memory (learned write)")
+    m = RUN_FILE.match("ModeTag-Bspline-v0_m2_auto_age_dist_s2_greedy.csv")
+    assert (m["env"], m["variant"], m["seed"], m["action"]) == (
+        "ModeTag-Bspline-v0", "m2_auto_age_dist", "2", "greedy")

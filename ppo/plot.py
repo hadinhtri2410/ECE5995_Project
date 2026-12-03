@@ -61,7 +61,8 @@ def main(argv=None):
         raise SystemExit(f"no matching runs with validation data under {a.runs}")
     envs = sorted({e for e, _ in groups})
     variants = sorted({v for _, v in groups})
-    colors = dict(zip(variants, plt.cm.tab10.colors))
+    palette = plt.cm.tab10.colors if len(variants) <= 10 else plt.cm.tab20.colors
+    colors = {v: palette[i % len(palette)] for i, v in enumerate(variants)}
     fig, axes = plt.subplots(len(METRICS), len(envs), figsize=(5.5 * len(envs), 7),
                              squeeze=False, sharex="col")
     for j, env_id in enumerate(envs):
