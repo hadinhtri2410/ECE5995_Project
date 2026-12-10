@@ -187,8 +187,27 @@ How `ModeTag-Flee-v0` works:
   that gets it furthest from the robot; otherwise it moves as usual.
 - The opponent code is not copied. `ppo/envs.py` loads `Flee` and `ReactiveModeTagEnv` from
   Tri's `scripts/opponent_difficulty.py`, which is unchanged, so all methods share one copy.
-- That script came to `main` after this branch was created. Bring it in by merging `main`.
-- As a check: chase captures 62% against flee_p = 0.6, against 99% on plain A.
+- That script came to `main` after this branch was created. This branch has an identical copy,
+  so merging `main` doesn't conflict.
+- As a check: chase captures 63.7% against flee_p = 0.6 (1000 episodes), against 99% on plain A.
+
+Flee results, all methods (flee_p = 0.6, 1000 evaluation episodes, undiscounted return):
+
+| Method | Capture % | Mean length | Return |
+|---|---|---|---|
+| Random | 2.7 | 98.0 | −97.7 |
+| Chase | 63.7 | 62.2 | −55.2 |
+| PPO (k1) | 5.3 | 97.0 | −96.4 |
+| PPO-mod (`m2_auto_age_sign`) | 91.9 | 36.6 | −26.4 |
+| Double DRQN (Dhiro) | 5.5 | 95.3 | −94.7 |
+| MAMBA (I-Chia) | 57.0 | 72.5 | −66.2 |
+| HMM-DQN (Tri, mode-walk) | 90.7 | 44.4 | −34.5 |
+
+- The teammates' rows are copied from their sheets, not produced by this code.
+- The DRQN row is Dhiro's updated run (it replaces an earlier 98.4%). Like the original PPO, it
+  never learns to catch the fleeing opponent.
+- Only PPO-mod and HMM-DQN beat chase here.
+- The HMM-DQN row is Tri's mode-walk run, which is starred in the report's table.
 
 How `ModeTag-Spread-v0` sets the radius:
 - The radius is 4 + w·S(t), where S(t) is a random B-spline between −1 and 1, drawn fresh
