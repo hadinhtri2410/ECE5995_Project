@@ -11,6 +11,7 @@ dependencies = ["gymnasium>=0.29", "numpy", "scipy"]
 
 [project.optional-dependencies]
 test = ["pytest"]
+ppo = ["torch", "matplotlib"]
 
 [tool.setuptools]
 packages = ["tag_env"]

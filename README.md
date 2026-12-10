@@ -8,6 +8,9 @@ opponent on an open 10 × 10 grid. The opponent's motion is driven by a **hidden
 The original Tag game of Pineau, Gordon & Thrun (IJCAI 2003) is still included as a legacy
 reference env (see [Legacy: Pineau Tag](#legacy-pineau-tag)).
 
+Methods benchmarked on these envs: **PPO**, see [ppo/README.md](ppo/README.md) for the
+experiment design, how to run it and where results are written.
+
 ```bash
 conda activate robo
 pip install -e .            # or: export PYTHONPATH=$PWD

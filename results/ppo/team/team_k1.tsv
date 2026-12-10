@@ -1,0 +1,25 @@
+							PPO (original)						
+Exp class	run	p_m	p_o	observation type	eps_spread	flee_p	episodes	capture_rate_pct	mean_length	mean_return	capture_sd (seeds)	mean_discounted_return	env_steps_to_converge
+Varying pm	ppo_pm0.3_po0.8	0.3	0.8	row_col	N/A	N/A	1000.0	84.2	46.9	-37.6	2.06	-12.45	1020587
+	ppo_pm0.5_po0.8	0.5	0.8	row_col	N/A	N/A	1000.0	81.6	48.5	-39.6	2.61	-12.56	1119573
+	ppo_pm0.7_po0.8	0.7	0.8	row_col	N/A	N/A	1000.0	81.5	47.5	-38.6	2.45	-12.30	566613
+	ppo_pm0.9_po0.8	0.9	0.8	row_col	N/A	N/A	1000.0	90.1	37.6	-27.7	1.14	-10.35	433493
+
+Varying po	ppo_pm0.9_po0.3	0.9	0.3	row_col	N/A	N/A	1000.0	87.3	42.4	-32.8	3.85	-11.46	1061547
+	ppo_pm0.9_po0.5	0.9	0.5	row_col	N/A	N/A	1000.0	80.9	47.2	-38.3	0.35	-12.40	655360
+	ppo_pm0.9_po0.7	0.9	0.7	row_col	N/A	N/A	1000.0	87.5	41.4	-31.8	0.70	-11.18	580267
+	ppo_pm0.9_po0.9	0.9	0.9	row_col	N/A	N/A	1000.0	92.3	34.8	-24.7	1.18	-9.80	249173
+
+Varying observation	ppo_radius_w0.01	0.9	0.8	radius	0.01	N/A	1000.0	80.8	44.8	-35.9	1.32	-11.09	658773
+	ppo_radius_w1	0.9	0.8	radius	1	N/A	1000.0	80.8	44.8	-35.9	1.32	-11.09	658773
+	ppo_radius_w2	0.9	0.8	radius	2	N/A	1000.0	81.1	44.8	-35.9	0.55	-10.97	624640
+	ppo_radius_w3	0.9	0.8	radius	3	N/A	1000.0	82.2	44.4	-35.3	3.23	-11.17	634880
+	ppo_radius_w4	0.9	0.8	radius	4	N/A	1000.0	78.6	47.1	-38.4	1.84	-11.57	610987
+
+flee	ppo_flee0.6	0.9	0.8	row_col	N/A	0.6	1000.0	5.3	97.0	-96.4	1.83	-19.42	N/A (did not learn)
+
+Notes
+Each row: mean of 3 training seeds, each evaluated on the same 1000 episodes (tag_env.EVAL_SEEDS). Sparse reward, gamma 0.95. mean_return is undiscounted.
+PPO: clipped PPO (Schulman et al. 2017), 2M environment steps per seed, same hyperparameters in every row. Input: one-hot robot and opponent cells only (no memory).
+env_steps_to_converge = environment steps until the validation capture rate (200 validation episodes, checked every 10 PPO updates = 10,240 steps) first reaches 95% of its final value; PPO's counterpart of updates_to_converge, in environment steps. N/A (did not learn): capture below 10%, so 95% of the final level means nothing.
+Varying observation: radius 4 + eps_spread * S(t), S(t) a random B-spline in [-1, 1] (24 control points) drawn per episode. Flee: Tri's Flee opponent (scripts/opponent_difficulty.py).
