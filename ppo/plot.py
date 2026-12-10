@@ -1,9 +1,12 @@
 """Learning curves: validation discounted return and capture rate vs. environment steps,
 mean ± sd over training seeds, one column per env. Dashed lines are the baselines from
 results/<policy>_<env>.csv (evaluated on EVAL_SEEDS, so they are a reference level, not the
-same episodes as the validation seeds).
+same episodes as the validation seeds). Runs with changed env settings are their own column,
+named like their run folders (e.g. ModeTag-A-v0_pm0.3), with baselines from
+results/<policy>_ModeTag-A-v0_pm0.3.csv (ppo.eval_baselines --set p_m=0.3).
 
     python -m ppo.plot runs --out results/ppo/learning_curves.png
+    python -m ppo.plot runs --envs ModeTag-A-v0_pm0.3 ModeTag-A-v0_pm0.5 --variants k1
 """
 from __future__ import annotations
 
@@ -19,6 +22,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+from .envs import run_tag  # noqa: E402
+
 BASELINES = {"random": "#9e9e9e", "chase": "#e08214", "qmdp": "#542788"}
 METRICS = (("val_discounted_return", "discounted_return", "Discounted return"),
            ("val_capture_rate", "tagged", "Capture rate"))
@@ -31,11 +36,11 @@ def load_runs(root: str):
         if not (os.path.exists(cfg_path) and os.path.exists(prog_path)):
             continue
         cfg = json.load(open(cfg_path))
-        if cfg.get("env_kwargs"):
-            continue                    # overridden env configs don't share baselines
+        tag = run_tag(cfg.get("env_kwargs"))           # e.g. ModeTag-A-v0_pm0.3
+        env_key = cfg["env_id"] + (f"_{tag}" if tag else "")
         rows = [r for r in csv.DictReader(open(prog_path)) if r["val_discounted_return"]]
         if rows:
-            groups[(cfg["env_id"], cfg["variant"])].append(rows)
+            groups[(env_key, cfg["variant"])].append(rows)
     return groups
 
 
@@ -51,7 +56,7 @@ def main(argv=None):
     p.add_argument("runs", nargs="?", default="runs")
     p.add_argument("--results", default="results")
     p.add_argument("--out", default=os.path.join("results", "ppo", "learning_curves.png"))
-    p.add_argument("--envs", nargs="+", help="only these env ids")
+    p.add_argument("--envs", nargs="+", help="only these env ids, with settings if any (ModeTag-A-v0_pm0.3)")
     p.add_argument("--variants", nargs="+", help="only these variants (e.g. k1 k4 m2_auto_age)")
     a = p.parse_args(argv)
 

@@ -42,6 +42,7 @@ These settings are never changed between variants. Every number below differs on
 | `ModeTag-A-v0` | the opponent's hidden mode (dynamics) | visible in the same row or column |
 | `ModeTag-Bspline-v0` | the visibility radius ε(t) | **the B used for PPO**. Defined in `ppo/envs.py`. |
 | `ModeTag-B-v0` | ε(t) = 3 + 2 sin(2πt/50) | the original placeholder; first runs only |
+| `ModeTag-Spread-v0` | ε(t) = 4 + w·S(t), w = `eps_spread` | the team's "varying observation" grid (see below) |
 
 About `ModeTag-Bspline-v0`:
 - It is B with the sine radius replaced by a random smooth curve, `BSplineSchedule(1, 5, 24, 100)`,
@@ -168,6 +169,65 @@ python -m ppo.plot runs --envs ModeTag-A-v0 ModeTag-Bspline-v0 \
 Quote the glob: the script expands it, which also works on Windows. A checkpoint carries its
 env id, env settings and input settings, so `evaluate_ppo` needs nothing else.
 
+### The team's experiment grid
+
+This is the grid the teammates ran (MAMBA_Dreamer, HMM-DQN). Every setting not listed is the
+A default: p_m 0.9, p_o 0.8, row/column visibility. The protocol is 3 seeds per setting and
+1000 evaluation episodes.
+
+| Group | Settings | How |
+|---|---|---|
+| Varying p_m | 0.3, 0.5, 0.7, 0.9 | `--env ModeTag-A-v0 --set p_m=0.3` |
+| Varying p_o | 0.3, 0.5, 0.7, 0.9 (Tri also 0.4, 0.6) | `--env ModeTag-A-v0 --set p_o=0.3` |
+| Varying observation | w = 0.01, 1, 2, 3, 4 (Tri also 0) | `--env ModeTag-Spread-v0 --set eps_spread=2` |
+| Flee | flee_p = 0.6 | `--env ModeTag-Flee-v0 --set flee_p=0.6` |
+
+How `ModeTag-Flee-v0` works:
+- It is A with Tri's fleeing opponent. With probability `flee_p` the opponent takes the move
+  that gets it furthest from the robot; otherwise it moves as usual.
+- The opponent code is not copied. `ppo/envs.py` loads `Flee` and `ReactiveModeTagEnv` from
+  Tri's `scripts/opponent_difficulty.py`, which is unchanged, so all methods share one copy.
+- That script came to `main` after this branch was created. Bring it in by merging `main`.
+- As a check: chase captures 62% against flee_p = 0.6, against 99% on plain A.
+
+How `ModeTag-Spread-v0` sets the radius:
+- The radius is 4 + w·S(t), where S(t) is a random B-spline between −1 and 1, drawn fresh
+  each episode. w = 0 gives a constant radius of 4.
+- **Assumption, to confirm with the team:** that S(t) is a B-spline at all, and its 24
+  control points.
+- What we do know matches: w = 0.01 and w = 1 give the same game, as Tri's notes say.
+
+How changed settings are named:
+- A run with `--set` gets the settings in its name, e.g. `runs/ModeTag-A-v0_pm0.3_k1_s0`. So
+  runs with different settings never overwrite each other.
+- Every later file follows the same name: the CSVs, the tables and the plot columns.
+
+```bash
+# train: 14 settings x 3 seeds = 42 runs per variant; --val-every 10 = a validation every ~10k steps,
+# the resolution of env_steps_to_converge (adds ~2-3 min per run)
+for s in 0 1 2; do
+  for set in "p_m=0.3" "p_m=0.5" "p_m=0.7" "p_m=0.9" "p_o=0.3" "p_o=0.5" "p_o=0.7" "p_o=0.9"; do
+    echo "--env ModeTag-A-v0 --set $set --seed $s --val-every 10"; done
+  for w in 0.01 1 2 3 4; do
+    echo "--env ModeTag-Spread-v0 --set eps_spread=$w --seed $s --val-every 10"; done
+  echo "--env ModeTag-Flee-v0 --set flee_p=0.6 --seed $s --val-every 10"
+done | xargs -P 8 -L 1 python -m ppo.train            # e.g. ppo.train --memory 2 --write auto --age --rel sign
+
+# evaluate on all 1000 evaluation episodes, then the table in the teammates' columns
+python -m ppo.evaluate_ppo "runs/*_p[mo]*/model.pt" "runs/ModeTag-Spread-v0_*/model.pt" \
+    "runs/ModeTag-Flee-v0_*/model.pt" --episodes 1000 --action sample --out-dir results/ppo/team
+python -m ppo.table --format sheet                      # -> results/ppo/team/team_<variant>.tsv
+
+# optional: baselines on the same settings
+python -m ppo.eval_baselines --env ModeTag-A-v0 --set p_m=0.3 --episodes 1000
+
+# optional: how the trained policies track the opponent (edge cells, staying in view)
+python -m ppo.analyse_tracking --out results/ppo/tracking_k1.csv
+```
+
+`p_m=0.9` and `p_o=0.8` are the defaults, but passing them explicitly gives the run its own
+name. That keeps it apart from the earlier A runs, which were evaluated on 500 episodes.
+
 Use a trained policy from Python:
 
 ```python
@@ -208,7 +268,9 @@ Console output goes to stdout. The batch runs here were logged to `runs/logs/<ru
 |---|---|
 | `<run>_sample.csv`, `<run>_greedy.csv` | one row per evaluation episode, in the same columns as the baseline CSVs: `seed, return, discounted_return, length, tagged, truncated, visible_fraction, …` |
 | `summary.csv` | one row per (env, variant, action) **in that `evaluate_ppo` call**: mean over the 3 training seeds and sd across seeds of return and capture rate, plus length, capture time, visible fraction and write rates |
-| `all_results.tsv` | `ppo.table` output: every baseline and PPO variant found under `results/`, including the search columns below |
+| `all_results.tsv` | `ppo.table` output: every baseline and PPO variant found under `results/`, including the search columns below, undiscounted return and capture SD |
+| `team/team_<variant>.tsv` | `ppo.table --format sheet`: the team grid laid out like the teammates' sheets (title row, groups, notes), in their columns (`capture_rate_pct`, `mean_length`, `mean_return` (undiscounted), `capture_sd (seeds)`, `mean_discounted_return`), plus `env_steps_to_converge`: environment steps until validation capture first reaches 95% of its final value |
+| `tracking_k1.csv` | `ppo.analyse_tracking`: per p_m / p_o setting, how often the opponent is on an edge cell, still visible on the next step, comes back into view, and how many captures follow a visible step (original PPO, 300 episodes per seed) |
 | `*.png` | learning curves from `ppo.plot`: validation return and capture rate against steps, mean ± sd over seeds |
 
 The results are split by batch:

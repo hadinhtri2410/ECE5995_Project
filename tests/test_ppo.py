@@ -349,3 +349,88 @@ def test_results_table_describes_variants():
     m = RUN_FILE.match("ModeTag-Bspline-v0_m2_auto_age_dist_s2_greedy.csv")
     assert (m["env"], m["variant"], m["seed"], m["action"]) == (
         "ModeTag-Bspline-v0", "m2_auto_age_dist", "2", "greedy")
+    m = RUN_FILE.match("ModeTag-A-v0_pm0.3_po0.8_m2_auto_age_sign_s1_sample.csv")
+    assert (m["env"], m["tag"], m["variant"]) == ("ModeTag-A-v0", "pm0.3_po0.8", "m2_auto_age_sign")
+    m = RUN_FILE.match("ModeTag-Spread-v0_w0.01_k1_s0_sample.csv")
+    assert (m["env"], m["tag"], m["variant"]) == ("ModeTag-Spread-v0", "w0.01", "k1")
+    assert RUN_FILE.match("ModeTag-A-v0_k1_s0_sample.csv")["tag"] is None
+
+
+def test_run_names_carry_env_settings():
+    from ppo.envs import env_settings, parse_run_tag, run_tag
+    from ppo.train import run_name
+    assert run_name("ModeTag-A-v0", None, "k1", 0) == "ModeTag-A-v0_k1_s0"      # unchanged
+    assert run_name("ModeTag-A-v0", {"p_o": 0.3, "p_m": 0.9}, "k1", 2) == "ModeTag-A-v0_pm0.9_po0.3_k1_s2"
+    for kw in ({"p_m": 0.3}, {"eps_spread": 0.01}, {"flee_p": 0.6, "p_o": 0.5}):
+        assert parse_run_tag(run_tag(kw)) == kw
+    s = env_settings("ModeTag-Spread-v0", {"eps_spread": 2.0})
+    assert (s["p_m"], s["p_o"], s["observation"], s["eps_spread"]) == (0.9, 0.8, "radius", 2.0)
+    assert env_settings("ModeTag-A-v0", {"p_m": 0.3})["eps_spread"] is None
+
+
+def test_spread_env_radius_is_4_plus_w_times_bspline():
+    radii = {}
+    for w in (0, 0.01, 1, 4):
+        env = gym.make("ModeTag-Spread-v0", eps_spread=w).unwrapped
+        env.reset(seed=EVAL_SEEDS[3])
+        radii[w] = env.realization["eps"].copy()
+        start = (env.robot, env.opponent)
+        if w == 0:
+            start0 = start
+        assert start == start0                       # same episode, only the radius differs
+    np.testing.assert_allclose(radii[0], 4.0)
+    shape = (radii[4] - 4) / 4
+    assert np.all(np.abs(shape) <= 1 + 1e-9) and shape.std() > 0.1
+    np.testing.assert_allclose(radii[1], 4 + shape, rtol=1e-9)
+    # w = 0.01 and w = 1 give the same visibility on the integer distances (Tri's note)
+    np.testing.assert_array_equal(np.floor(radii[0.01]), np.floor(radii[1]))
+
+
+def test_team_sheet_from_a_tiny_run(tmp_path):
+    from ppo.evaluate_ppo import main as evaluate_main
+    from ppo.table import main as table_main
+    cfg = PPOConfig(total_steps=256, num_envs=2, num_steps=64, num_minibatches=2)
+    runs = tmp_path / "runs"
+    for seed in (0, 1):
+        train("ModeTag-A-v0", {"p_m": 0.3}, seed=seed, cfg=cfg, val_every=1, val_episodes=2,
+              verbose=False, run_dir=str(runs / f"ModeTag-A-v0_pm0.3_k1_s{seed}"))
+    res = tmp_path / "results"
+    evaluate_main([str(runs / "*" / "model.pt"), "--episodes", "4", "--action", "sample",
+                   "--out-dir", str(res / "ppo" / "team")])
+    out = tmp_path / "sheets"
+    table_main(["--format", "sheet", "--results", str(res), "--runs", str(runs), "--out", str(out)])
+    lines = (out / "team_k1.tsv").read_text().splitlines()
+    title, header, row = [ln.split("	") for ln in lines[:3]]
+    assert title[header.index("episodes")] == "PPO (original)"
+    r = dict(zip(header, row))
+    assert (r["Exp class"], r["run"], r["p_m"], r["p_o"], r["observation type"], r["eps_spread"],
+            r["flee_p"]) == ("Varying pm", "ppo_pm0.3_po0.8", "0.3", "0.8", "row_col", "N/A", "N/A")
+    assert r["episodes"] == "4.0" and r["env_steps_to_converge"] != ""
+    assert "Notes" in lines
+
+
+def test_flee_env_uses_tris_opponent_and_trains(tmp_path):
+    from ppo.envs import FLEE_SCRIPT, env_settings, run_tag
+    if not FLEE_SCRIPT.exists():
+        pytest.skip("scripts/opponent_difficulty.py (Tri's flee opponent) not in this checkout")
+    env = gym.make("ModeTag-Flee-v0", flee_p=0.6).unwrapped
+    assert type(env).__name__ == "ReactiveModeTagEnv" and env.opponent_policy.p == 0.6
+    assert env.observation == "row_col"
+    # flee_p = 1: the opponent never ends a step closer to where the robot was
+    env = gym.make("ModeTag-Flee-v0", flee_p=1.0).unwrapped
+    env.reset(seed=EVAL_SEEDS[0])
+    for _ in range(30):
+        r, o = env.robot, env.opponent
+        _, _, te, tr, _ = env.step(0)
+        if te or tr:
+            break
+        assert env._dist[r, env.opponent] >= env._dist[r, o]
+    s = env_settings("ModeTag-Flee-v0", {"flee_p": 0.6})
+    assert (s["flee_p"], s["observation"], s["p_m"], s["p_o"]) == (0.6, "row_col", 0.9, 0.8)
+    assert run_tag({"flee_p": 0.6}) == "flee0.6"
+    cfg = PPOConfig(total_steps=256, num_envs=2, num_steps=64, num_minibatches=2)
+    path = train("ModeTag-Flee-v0", {"flee_p": 0.6}, seed=0, cfg=cfg, run_dir=str(tmp_path / "r"),
+                 val_every=1, val_episodes=2, verbose=False)
+    policy = PPOPolicy.load(path)
+    _, s = evaluate(policy, policy.env_id, EVAL_SEEDS[:3], env_kwargs=policy.env_kwargs)
+    assert policy.env_kwargs == {"flee_p": 0.6} and 0 <= s["tagged"] <= 1

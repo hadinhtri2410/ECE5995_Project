@@ -7,8 +7,10 @@
     python -m ppo.train --env ModeTag-A-v0 --memory 2 --write learned --age   # memory as action
     python -m ppo.train --env ModeTag-A-v0 --memory 2 --write auto --age      # write on sightings
     python -m ppo.train --env ModeTag-A-v0 --rel sign     # + [known, sign dx, sign dy] features
+    python -m ppo.train --env ModeTag-Spread-v0 --set eps_spread=2   # radius 4 + 2 S(t)
 
-Writes to runs/<env>_<variant>_s<seed>/ (or --run-dir):
+Writes to runs/<env>[_<settings>]_<variant>_s<seed>/ (or --run-dir), e.g.
+runs/ModeTag-A-v0_pm0.3_k1_s0 for --set p_m=0.3:
     config.json     everything needed to reproduce the run
     progress.csv    one row per PPO update (training and validation metrics)
     model.pt        final checkpoint, loadable with ppo.policy.PPOPolicy.load
@@ -34,6 +36,7 @@ from tag_env import evaluate
 from .agent import ActorCritic, PPOConfig, compute_gae, ppo_update
 from .memory import WRITE_MODES, write_rates
 from .policy import PPOPolicy
+from .envs import run_tag
 from .wrappers import REL_MODES, VAL_SEEDS, EnvBatch, rel_mode
 
 PROGRESS_FIELDS = (
@@ -55,6 +58,13 @@ def variant_name(frames: int, include_time: bool, memory: int = 0, write: str = 
     return name + {"": "", "offset": "_rel", "sign": "_sign", "dist": "_dist"}[rel_mode(rel)]
 
 
+def run_name(env_id: str, env_kwargs: dict | None, variant: str, seed: int) -> str:
+    """runs/ folder name: <env>[_<settings>]_<variant>_s<seed>, e.g.
+    ModeTag-A-v0_pm0.3_k1_s0, so runs with different --set values never share a folder."""
+    tag = run_tag(env_kwargs)
+    return f"{env_id}{'_' + tag if tag else ''}_{variant}_s{seed}"
+
+
 def train(env_id: str = "ModeTag-A-v0", env_kwargs: dict | None = None, frames: int = 1,
           include_time: bool = False, seed: int = 0, cfg: PPOConfig | None = None,
           run_dir: str | None = None, val_every: int = 50, val_episodes: int = 200,
@@ -65,7 +75,7 @@ def train(env_id: str = "ModeTag-A-v0", env_kwargs: dict | None = None, frames: 
     rel = rel_mode(rel)
     env_kwargs = dict(env_kwargs or {})
     variant = variant_name(frames, include_time, memory, write, age, rel)
-    run_dir = run_dir or os.path.join("runs", f"{env_id}_{variant}_s{seed}")
+    run_dir = run_dir or os.path.join("runs", run_name(env_id, env_kwargs, variant, seed))
     os.makedirs(run_dir, exist_ok=True)
     meta = {"env_id": env_id, "env_kwargs": env_kwargs, "frames": frames,
             "include_time": include_time, "memory": memory, "write": write, "age": age,
