@@ -6,3 +6,9 @@ build/
 dist/
 .venv/
 runs/
+
+# HMM-DQN: model checkpoints and training logs stay local
+results/hmm/*.pt
+results/hmm/*.log
+results/hmm_sweep/*.pt
+results/hmm_sweep/logs/

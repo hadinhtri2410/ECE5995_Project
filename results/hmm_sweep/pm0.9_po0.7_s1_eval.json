@@ -1,0 +1,218 @@
+{
+ "meta": {
+  "setting": "pm0.9_po0.7",
+  "spec": {
+   "group": "p_o sweep",
+   "p_m": 0.9,
+   "p_o": 0.7,
+   "obs": "row_col",
+   "extra": false
+  },
+  "seed": 1,
+  "steps": 200000,
+  "updates": 199001,
+  "train_seconds": 517.4684388637543,
+  "curve": [
+   {
+    "step": 10000,
+    "updates": 9001,
+    "episodes": 132,
+    "capture": 0.825,
+    "discounted_return": -12.835043248326143,
+    "length": 46.965
+   },
+   {
+    "step": 20000,
+    "updates": 19001,
+    "episodes": 282,
+    "capture": 0.945,
+    "discounted_return": -10.721652463591301,
+    "length": 35.075
+   },
+   {
+    "step": 30000,
+    "updates": 29001,
+    "episodes": 442,
+    "capture": 0.99,
+    "discounted_return": -9.025070898977368,
+    "length": 28.715
+   },
+   {
+    "step": 40000,
+    "updates": 39001,
+    "episodes": 632,
+    "capture": 0.99,
+    "discounted_return": -9.62511004185887,
+    "length": 29.09
+   },
+   {
+    "step": 50000,
+    "updates": 49001,
+    "episodes": 848,
+    "capture": 0.995,
+    "discounted_return": -7.572125677463655,
+    "length": 23.455
+   },
+   {
+    "step": 60000,
+    "updates": 59001,
+    "episodes": 1101,
+    "capture": 1.0,
+    "discounted_return": -7.073150417701999,
+    "length": 21.305
+   },
+   {
+    "step": 70000,
+    "updates": 69001,
+    "episodes": 1398,
+    "capture": 0.995,
+    "discounted_return": -6.867090356029717,
+    "length": 20.375
+   },
+   {
+    "step": 80000,
+    "updates": 79001,
+    "episodes": 1751,
+    "capture": 0.995,
+    "discounted_return": -5.963001449791023,
+    "length": 18.95
+   },
+   {
+    "step": 90000,
+    "updates": 89001,
+    "episodes": 2163,
+    "capture": 1.0,
+    "discounted_return": -6.039494219566786,
+    "length": 18.94
+   },
+   {
+    "step": 100000,
+    "updates": 99001,
+    "episodes": 2609,
+    "capture": 1.0,
+    "discounted_return": -6.589186156421183,
+    "length": 20.005
+   },
+   {
+    "step": 110000,
+    "updates": 109001,
+    "episodes": 3132,
+    "capture": 1.0,
+    "discounted_return": -4.876876405768932,
+    "length": 16.97
+   },
+   {
+    "step": 120000,
+    "updates": 119001,
+    "episodes": 3662,
+    "capture": 1.0,
+    "discounted_return": -5.265902672199907,
+    "length": 16.675
+   },
+   {
+    "step": 130000,
+    "updates": 129001,
+    "episodes": 4189,
+    "capture": 1.0,
+    "discounted_return": -4.854378482701118,
+    "length": 16.04
+   },
+   {
+    "step": 140000,
+    "updates": 139001,
+    "episodes": 4731,
+    "capture": 1.0,
+    "discounted_return": -4.726072557801093,
+    "length": 16.165
+   },
+   {
+    "step": 150000,
+    "updates": 149001,
+    "episodes": 5301,
+    "capture": 1.0,
+    "discounted_return": -5.175802037426672,
+    "length": 16.95
+   },
+   {
+    "step": 160000,
+    "updates": 159001,
+    "episodes": 5858,
+    "capture": 1.0,
+    "discounted_return": -5.174292235911024,
+    "length": 17.87
+   },
+   {
+    "step": 170000,
+    "updates": 169001,
+    "episodes": 6424,
+    "capture": 1.0,
+    "discounted_return": -4.420703361532441,
+    "length": 15.83
+   },
+   {
+    "step": 180000,
+    "updates": 179001,
+    "episodes": 7027,
+    "capture": 1.0,
+    "discounted_return": -4.364270334182391,
+    "length": 15.855
+   },
+   {
+    "step": 190000,
+    "updates": 189001,
+    "episodes": 7589,
+    "capture": 1.0,
+    "discounted_return": -3.8719797329501136,
+    "length": 15.3
+   },
+   {
+    "step": 200000,
+    "updates": 199001,
+    "episodes": 8146,
+    "capture": 1.0,
+    "discounted_return": -4.254240521823581,
+    "length": 15.62
+   }
+  ],
+  "args": {
+   "cmd": "train",
+   "setting": "pm0.9_po0.7",
+   "seed": 1,
+   "steps": 200000,
+   "lr": 0.0005,
+   "batch": 128,
+   "buffer": 100000,
+   "warmup": 1000,
+   "target_every": 1000,
+   "eps_decay": 100000,
+   "eps_end": 0.05,
+   "eval_every": 10000,
+   "curve_episodes": 200,
+   "eval_episodes": 1000,
+   "cpu": true
+  }
+ },
+ "summary": {
+  "episodes": 1000,
+  "capture_time": 16.113,
+  "capture_time_se": 0.3288470333929917,
+  "return": -5.113,
+  "return_se": 0.32884703339299165,
+  "discounted_return": -4.537484493310505,
+  "discounted_return_se": 0.20235702543799766,
+  "length": 16.113,
+  "length_se": 0.3288470333929917,
+  "tagged": 1.0,
+  "tagged_se": 0.0,
+  "truncated": 0.0,
+  "truncated_se": 0.0,
+  "visible_fraction": 0.4019514631175664,
+  "visible_fraction_se": 0.007416722481354322,
+  "failed_tags": NaN,
+  "failed_tags_se": NaN,
+  "estimation_error": 1.6942704590918887,
+  "estimation_error_se": 0.03641631353302195,
+  "mode_accuracy": 0.5028725905986878,
+  "mode_accuracy_se": 0.007660973469718759
+ }
+}

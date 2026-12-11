@@ -1,0 +1,19 @@
+Exp class	run	p_m	p_o	observation type	eps_spread	flee_p	hmm_model	seeds	episodes	capture_rate_pct	capture_sd	mean_length	mean_return	mean_discounted_return	updates_to_converge	baum_welch_iters	learned_p_o	learned_p_m	learned_p_f
+Varying pm	pm0.3_po0.8	0.3	0.8	row_col	N/A	N/A	mode-walk	3	1000	99.3	0.8	19.1	-8.2	-5.44	19001	269	0.81	0.298	0.0
+	pm0.5_po0.8	0.5	0.8	row_col	N/A	N/A	mode-walk	3	1000	100.0	0.1	17.8	-6.8	-5.06	25668	267	0.796	0.501	0.0
+	pm0.7_po0.8	0.7	0.8	row_col	N/A	N/A	mode-walk	3	1000	99.9	0.1	18.0	-7.0	-5.38	32334	150	0.776	0.71	0.0
+	pm0.9_po0.8	0.9	0.8	row_col	N/A	N/A	mode-walk	3	1000	99.9	0.2	17.2	-6.2	-5.18	32334	38	0.802	0.905	0.0
+Varying po	pm0.9_po0.3	0.9	0.3	row_col	N/A	N/A	mode-walk	3	1000	100.0	0.0	13.0	-2.0	-2.54	15668	500	0.315	0.695	0.0
+	pm0.9_po0.5	0.9	0.5	row_col	N/A	N/A	mode-walk	3	1000	99.9	0.1	17.2	-6.2	-4.92	25668	156	0.484	0.913	0.0
+	pm0.9_po0.7	0.9	0.7	row_col	N/A	N/A	mode-walk	3	1000	100.0	0.0	16.8	-5.8	-4.92	29001	59	0.715	0.905	0.0
+	pm0.9_po0.9	0.9	0.9	row_col	N/A	N/A	mode-walk	3	1000	100.0	0.0	16.8	-5.8	-4.96	29001	52	0.892	0.906	0.0
+Varying observation	radius_w0.01	0.9	0.8	radius	0.01	N/A	mode-walk	3	1000	100.0	0.1	15.4	-4.4	-4.13	25668	50	0.813	0.903	0.0
+	radius_w1	0.9	0.8	radius	1	N/A	mode-walk	3	1000	100.0	0.1	15.4	-4.4	-4.13	25668	50	0.813	0.903	0.0
+	radius_w2	0.9	0.8	radius	2	N/A	mode-walk	3	1000	100.0	0.1	16.1	-5.1	-4.46	32334	58	0.819	0.901	0.0
+	radius_w3	0.9	0.8	radius	3	N/A	mode-walk	3	1000	99.9	0.2	17.6	-6.6	-5.05	19001	59	0.828	0.901	0.0
+	radius_w4	0.9	0.8	radius	4	N/A	mode-walk	3	1000	99.5	0.3	19.4	-8.4	-5.59	29001	57	0.835	0.901	0.0
+flee	flee0.6_modewalk	0.9	0.8	row_col	N/A	0.6	mode-walk	3	1000	90.7	0.8	44.4	-34.5	-13.44	135668	130	0.704	0.966	0.0
+	flee0.6_fleeaware	0.9	0.8	row_col	N/A	0.6	flee-aware	3	1000	91.3	6.8	41.3	-31.2	-12.78	115668	1480	0.81	0.906	0.587
+extra (slide values)	pm0.9_po0.4	0.9	0.4	row_col	N/A	N/A	mode-walk	3	1000	100.0	0.0	15.1	-4.1	-3.84	22334	500	0.393	0.89	0.0
+	pm0.9_po0.6	0.9	0.6	row_col	N/A	N/A	mode-walk	3	1000	99.9	0.1	16.2	-5.2	-4.45	32334	91	0.599	0.902	0.0
+	radius_w0	0.9	0.8	radius	0	N/A	mode-walk	3	1000	100.0	0.1	13.8	-2.8	-3.17	19001	46	0.798	0.91	0.0
