@@ -1,4 +1,4 @@
-"""HMM + DQN on ModeTag (docs/HMM_Theory_and_Tag_Game_Implementation.md, Sec. 8-9), swept
+"""HMM + DQN on ModeTag, swept
 over the "Experiment to do" settings. Sparse reward, gamma = 0.95, 100-step episodes.
 
 Settings (``--setting``, see SETTINGS):
@@ -13,7 +13,7 @@ Settings (``--setting``, see SETTINGS):
   flee0.6_fleeaware         (p_m = 0.9, p_o = 0.8, row/column). HMM: mode-walk model
                             (misspecified) or flee-aware model (learns p_f too).
 
-Two stages, as in the doc:
+Two stages:
   fit     Phase 1: random-robot trajectories, Baum-Welch fit of the HMM from a wrong
           initial guess (flee-aware: best of three starts), then frozen.
   train   Phase 2: DQN on u_t = [robot (x, y), 400-value belief]. Every --eval-every steps

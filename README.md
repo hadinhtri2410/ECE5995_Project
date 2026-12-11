@@ -9,7 +9,8 @@ The original Tag game of Pineau, Gordon & Thrun (IJCAI 2003) is still included a
 reference env (see [Legacy: Pineau Tag](#legacy-pineau-tag)).
 
 Methods benchmarked on these envs: **PPO**, see [ppo/README.md](ppo/README.md) for the
-experiment design, how to run it and where results are written.
+experiment design, how to run it and where results are written; **HMM-DQN**, see
+[HMM-DQN](#hmm-dqn) below.
 
 ```bash
 conda activate robo
@@ -160,6 +161,106 @@ p_m ∈ {0.5, 0.8, 0.9, 0.95, 1.0} (`results/sweep_A.csv`). The chase policy cap
 of the time in every cell, and its discounted return ranges from −7.30 (p_o = 1, p_m = 0.5)
 to −4.44 (p_o = 1, p_m = 0.95). With these defaults the game is easy, so the settings may
 need retuning (e.g. a larger grid) before the RL comparison.
+
+## HMM-DQN
+
+HMM-DQN runs in two stages:
+1. **Fit:** learn a model of the opponent with Baum-Welch.
+2. **Train:** train a DQN on the belief that the model's filter produces.
+
+Code: `hmm/model.py` (the HMM) and `scripts/hmm_dqn.py` (fit, train, evaluate).
+
+- **The HMM.** The hidden state is (opponent cell, mode): 400 values on the 10 × 10 grid.
+  The robot's cell is a known input at every step. Two models:
+  - **mode-walk:** learns `p_m` and `p_o`. The opponent ignores the robot.
+  - **flee-aware:** also learns `p_f`. With probability `p_f` the opponent takes the move
+    that gets it farthest from the robot (Manhattan distance), otherwise it follows its
+    mode. Its transition matrix therefore depends on the robot's cell at each step.
+- **Fit (`fit`).** Collects 300 episodes with a random robot, then runs Baum-Welch from a
+  deliberately wrong starting guess. The data is only what the robot sees: its own cell,
+  the opponent's cell when visible, and whether it captured. The fit never sees the
+  opponent's true cell, its mode, or ε(t). In the radius settings the model only assumes
+  ε ~ U[4 − w, 4 + w]. Baum-Welch stops when no parameter moves by more than `--tol` (1e-5)
+  or after `--iters` (500). The flee-aware model keeps the best of 3 starting guesses.
+  The fitted parameters are then frozen.
+- **Train (`train`).** A DQN (two hidden layers of 256) whose input is the robot's (x, y)
+  and the 400-value belief. Defaults:
+  - 200k environment steps, one gradient update per step
+  - replay buffer of 100k, batch 128, learning rate 5e-4, target network updated every 1k
+    steps
+  - ε-greedy exploration from 1.0 down to 0.05 over the first 100k steps; γ = 0.95,
+    sparse reward
+
+  Every 10k steps the greedy policy is scored on 200 evaluation episodes; at the end it is
+  scored on `EVAL_SEEDS[:1000]`. Training and fitting seeds start at 1,000,000, so they never
+  overlap `EVAL_SEEDS`.
+
+### Settings (`--setting`)
+
+| Setting | Opponent | Observation |
+|---|---|---|
+| `pm{0.3,0.5,0.7,0.9}_po0.8` | mode walk, vary p_m | same row / column |
+| `pm0.9_po{0.3,0.4,0.5,0.6,0.7,0.9}` | mode walk, vary p_o | same row / column |
+| `radius_w{0,0.01,1,2,3,4}` | p_m = 0.9, p_o = 0.8 | d ≤ ε(t): cubic B-spline, 32 control points in [4 − w, 4 + w]; `w0` = constant radius 4 |
+| `flee0.6_modewalk`, `flee0.6_fleeaware` | flees w.p. 0.6, else mode walk (p_m = 0.9, p_o = 0.8) | same row / column; the suffix is the HMM used |
+
+### How to run
+
+```bash
+pip install -e ".[hmm]"     # adds torch
+pytest -q tests/test_hmm.py
+
+# one setting, one seed
+python scripts/hmm_dqn.py fit   --setting pm0.9_po0.8            # -> results/hmm_sweep/fit_pm0.9_po0.8.json
+python scripts/hmm_dqn.py train --setting pm0.9_po0.8 --seed 0   # -> pm0.9_po0.8_s0.pt, pm0.9_po0.8_s0_eval.json
+python scripts/hmm_dqn.py summarize                              # table over settings -> summary.json
+
+# the full grid: fit every setting, then 3 seeds each, 8 jobs at a time
+for s in $(python -c "import sys; sys.path.insert(0, 'scripts'); from hmm_dqn import SETTINGS; print(*SETTINGS)"); do
+  python scripts/hmm_dqn.py fit --setting $s
+done
+bash scripts/run_hmm_sweep.sh                                    # JOBS=8 SEEDS="0 1 2" by default
+ONLY="pm0.9_po0.3 flee0.6_fleeaware" bash scripts/run_hmm_sweep.sh   # only these settings
+python scripts/hmm_dqn.py summarize
+```
+
+- **Fit order.** `run_hmm_sweep.sh` can start while the fits are still running: each job
+  waits until its setting's `fit_*.json` exists.
+- **Skipping finished runs.** It skips any run that already has an `*_eval.json`. Its logs
+  go to `results/hmm_sweep/logs/`.
+- **Device.** `train` uses the GPU if there is one; `--cpu` forces the CPU. The sweep script
+  uses `--cpu`, at about 2.3 ms per step.
+- **Re-scoring.** `python scripts/hmm_dqn.py rescore --setting S --seed N` re-scores a
+  saved model on 1000 episodes.
+- **What's in git.** Model checkpoints (`*.pt`) and logs are not committed.
+
+### Results
+
+All results are in `results/hmm_sweep/`:
+- `fit_<setting>.json`: the fitted parameters.
+- `<setting>_s<seed>_eval.json`: the 1000-episode evaluation of each run.
+- `summary.json`: the table over settings.
+- `hmm_dqn_results.csv`: the same table in the team's spreadsheet format.
+
+Each row is the mean of 3 seeds; return is undiscounted.
+
+| Setting | Capture | Length | Return | Disc. return | Updates to converge |
+|---|---|---|---|---|---|
+| p_m 0.3 / 0.5 / 0.7 / 0.9 (p_o 0.8) | 99.3 / 100.0 / 99.9 / 99.9% | 19.1 / 17.8 / 18.0 / 17.2 | −8.2 / −6.8 / −7.0 / −6.2 | −5.44 / −5.06 / −5.38 / −5.18 | 19k–32k |
+| p_o 0.3 / 0.5 / 0.7 / 0.9 (p_m 0.9) | 100.0 / 99.9 / 100.0 / 100.0% | 13.0 / 17.2 / 16.8 / 16.8 | −2.0 / −6.2 / −5.8 / −5.8 | −2.54 / −4.92 / −4.92 / −4.96 | 16k–29k |
+| radius spread 0.01 / 1 / 2 / 3 / 4 | 100.0 / 100.0 / 100.0 / 99.9 / 99.5% | 15.4 / 15.4 / 16.1 / 17.6 / 19.4 | −4.4 / −4.4 / −5.1 / −6.6 / −8.4 | −4.13 / −4.13 / −4.46 / −5.05 / −5.59 | 19k–32k |
+| flee 0.6, mode-walk HMM | 90.7% | 44.4 | −34.5 | −13.44 | 136k |
+| flee 0.6, flee-aware HMM | 91.3% (± 6.8) | 41.3 | −31.2 | −12.78 | 116k |
+
+**How to read the table.**
+- **"Updates to converge"** is the number of gradient steps until the capture rate on the
+  200 evaluation episodes first reaches 95% of its final value. It is checked every 10k
+  steps.
+- **Spreads 0.01 and 1 are the same game.** Distances are integers, and ε(t) − 4 =
+  w · S(t) for the same random curve S, so for w ≤ 1 visibility never depends on w.
+- **Flee-aware spread.** On flee, the flee-aware HMM learned p_f = 0.587 (true 0.6), and
+  its position estimates are about 1.6 cells off, against 2.0 for mode-walk. One of its 3
+  seeds ended at 83%, hence the ± 6.8.
 
 ## Animation
 

@@ -1,4 +1,4 @@
-"""Structured HMM over the ModeTag opponent (docs/HMM_Theory_and_Tag_Game_Implementation.md).
+"""Structured HMM over the ModeTag opponent.
 
 Hidden state  z = (y, m): opponent cell y in 0..n-1, mode m in {up, down, left, right};
               index h = y * 4 + m, so a 10 x 10 grid has 400 hidden states.
